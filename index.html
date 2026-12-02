@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Timbangin - AI Priority Scale & Google Sheets Sync</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Montserrat', sans-serif; }
+    .scale-beam {
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: center center;
+    }
+    .pan-content {
+      transition: all 0.4s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col justify-between">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-md shadow-indigo-200">
+          ⚖️
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight text-slate-900">Timbangin</h1>
+          <p class="text-xs text-slate-500 font-medium">AI Priority Scale & Live Google Sheets Sync</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openConfigModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition">
+          <i class="fa-solid fa-link text-indigo-600"></i> <span id="syncStatusText">Hubungkan Sheets</span>
+        </button>
+        <button onclick="syncNow()" id="syncBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-sm transition">
+          <i class="fa-solid fa-rotate"></i> Sync Sekarang
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 w-full flex-grow">
+    
+    <!-- Left Column: Scale & Input (7 Cols) -->
+    <div class="lg:col-span-7 flex flex-col gap-8">
+      
+      <!-- Input Card -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200">
+        <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-plus-circle text-indigo-600"></i> Tambah Aktivitas & Jam
+        </h2>
+        <form id="activityForm" onsubmit="addActivity(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Nama Aktivitas / Tugas</label>
+            <input type="text" id="actTitle" required placeholder="Contoh: Kerjakan Skripsi, Main Game, Rapat Klien..." 
+              class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm font-medium transition">
+          </div>
+          
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Jam Mulai</label>
+              <input type="time" id="startTime" required value="08:00"
+                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm font-medium transition">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Jam Selesai</label>
+              <input type="time" id="endTime" required value="10:00"
+                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm font-medium transition">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Tanggal</label>
+              <input type="date" id="actDate" required
+                class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm font-medium transition">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Kategori Manual (Opsional)</label>
+              <select id="actCategory" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-sm font-medium transition">
+                <option value="auto">✨ Biarkan AI yang Menilai</option>
+                <option value="prioritas">Prioritas Utama (Kiri)</option>
+                <option value="rutin">Rutin / Santai (Kanan)</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2 text-sm">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Analisis AI & Timbang
+          </button>
+        </form>
+      </div>
+
+      <!-- Physics Scale Visualization -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col items-center relative overflow-hidden">
+        <div class="w-full flex justify-between items-center mb-4">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-scale-balanced text-indigo-600"></i> Visualisasi Timbangan AI
+          </h2>
+          <span id="scaleStatusBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">Seimbang</span>
+        </div>
+
+        <!-- Scale Graphic Container -->
+        <div class="relative w-full h-64 flex flex-col items-center justify-center bg-slate-50 rounded-2xl border border-slate-100 p-4">
+          <!-- Fulcrum (Penyangga Tengah) -->
+          <div class="absolute bottom-12 w-6 h-20 bg-slate-300 rounded-t-lg"></div>
+          <div class="absolute bottom-8 w-16 h-4 bg-slate-400 rounded-md"></div>
+
+          <!-- Beam (Lengan Timbangan) -->
+          <div id="scaleBeam" class="scale-beam absolute w-3/4 h-3 bg-indigo-600 rounded-full flex justify-between items-center px-2 shadow-md" style="transform: rotate(0deg);">
+            <!-- Left Pan Line & Plate -->
+            <div class="absolute left-4 top-3 flex flex-col items-center">
+              <div class="w-0.5 h-16 bg-slate-400"></div>
+              <div class="w-28 sm:w-36 min-h-[80px] bg-white border-2 border-indigo-200 rounded-2xl shadow-sm p-2 flex flex-col gap-1.5 max-h-36 overflow-y-auto" id="leftPan">
+                <div class="text-[10px] font-bold text-indigo-600 text-center uppercase tracking-wider border-b pb-0.5">Prioritas</div>
+              </div>
+            </div>
+
+            <!-- Right Pan Line & Plate -->
+            <div class="absolute right-4 top-3 flex flex-col items-center">
+              <div class="w-0.5 h-16 bg-slate-400"></div>
+              <div class="w-28 sm:w-36 min-h-[80px] bg-white border-2 border-emerald-200 rounded-2xl shadow-sm p-2 flex flex-col gap-1.5 max-h-36 overflow-y-auto" id="rightPan">
+                <div class="text-[10px] font-bold text-emerald-600 text-center uppercase tracking-wider border-b pb-0.5">Rutin/Santai</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Calendar & Timeline (5 Cols) -->
+    <div class="lg:col-span-5 flex flex-col gap-8">
+      
+      <!-- Calendar Card -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col">
+        <div class="flex justify-between items-center mb-6">
+          <h2 id="calendarMonthYear" class="text-base font-bold text-slate-900">Desember 2026</h2>
+          <div class="flex gap-1">
+            <button onclick="changeMonth(-1)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+            <button onclick="resetToToday()" class="px-3 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-600 transition">Hari Ini</button>
+            <button onclick="changeMonth(1)" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+          </div>
+        </div>
+
+        <!-- Days Header -->
+        <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-400 mb-2">
+          <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+        </div>
+
+        <!-- Calendar Days Grid -->
+        <div id="calendarDays" class="grid grid-cols-7 gap-1.5">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+      <!-- Timeline / Task List for Selected Date -->
+      <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col flex-grow">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h3 id="selectedDateTitle" class="text-sm font-bold text-slate-900">Jadwal Harian</h3>
+            <p id="selectedDateSubtitle" class="text-xs text-slate-500">Pilih tanggal di kalender</p>
+          </div>
+          <div class="flex gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button onclick="setFilter('all')" id="filterAll" class="px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition">Semua</button>
+            <button onclick="setFilter('pending')" id="filterPending" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Belum</button>
+          </div>
+        </div>
+
+        <div id="taskList" class="flex flex-col gap-3 overflow-y-auto max-h-[320px] pr-1">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Configuration Modal for Google Sheets API -->
+  <div id="configModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-100">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-base font-bold text-slate-900">Hubungkan Google Sheets</h3>
+        <button onclick="closeConfigModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-slate-500 mb-4">Masukkan Web App URL dari Google Apps Script kamu agar data tersinkronisasi dua arah secara otomatis.</p>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Web App URL (`/exec`)</label>
+          <input type="text" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" 
+            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 text-xs font-medium transition">
+        </div>
+        <div class="flex gap-2">
+          <button onclick="saveScriptUrl()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-2xl text-xs transition shadow-md shadow-indigo-600/20">Simpan & Hubungkan</button>
+          <button onclick="testConnection()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-3 rounded-2xl text-xs transition">Tes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="max-w-6xl mx-auto px-4 py-6 text-center text-xs text-slate-400 border-t border-slate-200 mt-auto w-full">
+    Timbangin &bull; AI Priority Scale & Live Google Sheets Integration
+  </footer>
+
+  <!-- App Script Logic -->
+  <script>
+    let tasks = JSON.parse(localStorage.getItem('timbangin_tasks')) || [
+      { id: '1', title: 'Kerjakan Tugas Skripsi', date: new Date().toISOString().split('T')[0], startTime: '09:00', endTime: '12:00', category: 'prioritas', aiScore: 85, completed: false, aiReason: 'Tenggat waktu penting dan berdampak besar.' },
+      { id: '2', title: 'Main Game & Istirahat', date: new Date().toISOString().split('T')[0], startTime: '19:00', endTime: '21:00', category: 'rutin', aiScore: 25, completed: false, aiReason: 'Aktivitas santai untuk pemulihan energi.' }
+    ];
+
+    let currentScriptUrl = localStorage.getItem('timbangin_script_url') || '';
+    let selectedDate = new Date().toISOString().split('T')[0];
+    let currentMonth = new Date().getMonth();
+    let currentYear = new Date().getFullYear();
+    let currentFilter = 'all';
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('actDate').value = selectedDate;
+      if (currentScriptUrl) {
+        document.getElementById('scriptUrlInput').value = currentScriptUrl;
+        document.getElementById('syncStatusText').innerText = 'Terhubung Sheets';
+        syncNow();
+      }
+      renderAll();
+    });
+
+    function renderAll() {
+      renderCalendar();
+      renderTasks();
+      updateScale();
+    }
+
+    // --- CALENDAR LOGIC ---
+    function changeMonth(direction) {
+      currentMonth += direction;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      else if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      renderCalendar();
+    }
+
+    function resetToToday() {
+      const now = new Date();
+      currentMonth = now.getMonth();
+      currentYear = now.getFullYear();
+      selectedDate = now.toISOString().split('T')[0];
+      document.getElementById('actDate').value = selectedDate;
+      renderAll();
+    }
+
+    function selectDate(dateStr) {
+      selectedDate = dateStr;
+      document.getElementById('actDate').value = dateStr;
+      renderCalendar();
+      renderTasks();
+    }
+
+    function renderCalendar() {
+      const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+      document.getElementById('calendarMonthYear').innerText = `${monthNames[currentMonth]} ${currentYear}`;
+
+      const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay();
+      const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const container = document.getElementById('calendarDays');
+      container.innerHTML = '';
+
+      // Blank padding days
+      for (let i = 0; i < firstDayIndex; i++) {
+        container.innerHTML += `<div class="h-9"></div>`;
+      }
+
+      // Days of month
+      for (let d = 1; d <= totalDays; d++) {
+        const mm = String(currentMonth + 1).padStart(2, '0');
+        const dd = String(d).padStart(2, '0');
+        const dateStr = `${currentYear}-${mm}-${dd}`;
+        
+        const dayTasks = tasks.filter(t => t.date === dateStr);
+        const hasTasks = dayTasks.length > 0;
+        const isSelected = selectedDate === dateStr;
+        const isToday = dateStr === new Date().toISOString().split('T')[0];
+
+        let bgClass = "bg-slate-50 hover:bg-slate-100 text-slate-700";
+        if (isSelected) bgClass = "bg-indigo-600 text-white font-bold shadow-md shadow-indigo-200";
+        else if (isToday) bgClass = "border-2 border-indigo-600 text-indigo-600 font-bold";
+
+        container.innerHTML += `
+          <button onclick="selectDate('${dateStr}')" class="h-9 rounded-xl flex flex-col items-center justify-center text-xs relative transition ${bgClass}">
+            <span>${d}</span>
+            ${hasTasks && !isSelected ? `<span class="absolute bottom-1 w-1 h-1 bg-indigo-500 rounded-full"></span>` : ''}
+          </button>
+        `;
+      }
+    }
+
+    // --- TASK & AI PRIORITIZER LOGIC ---
+    function addActivity(e) {
+      e.preventDefault();
+      const title = document.getElementById('actTitle').value;
+      const startTime = document.getElementById('startTime').value;
+      const endTime = document.getElementById('endTime').value;
+      const date = document.getElementById('actDate').value;
+      const manualCat = document.getElementById('actCategory').value;
+
+      // AI Analysis Simulation
+      let aiScore = 50;
+      let category = manualCat;
+      let aiReason = '';
+
+      const lower = title.toLowerCase();
+      if (lower.includes('skripsi') || lower.includes('ujian') || lower.includes('kerja') || lower.includes('rapat') || lower.includes('tugas') || lower.includes('belajar')) {
+        aiScore = Math.floor(Math.random() * 20) + 75; // 75-95
+        aiReason = 'Tugas akademis/profesional dengan urgensi tinggi.';
+      } else if (lower.includes('game') || lower.includes('nonton') || lower.includes('main') || lower.includes('santai') || lower.includes('tidur')) {
+        aiScore = Math.floor(Math.random() * 25) + 10; // 10-35
+        aiReason = 'Aktivitas santai / hiburan untuk pemulihan.';
+      } else {
+        aiScore = Math.floor(Math.random() * 40) + 40; // 40-80
+        aiReason = 'Aktivitas harian standar berbobot sedang.';
+      }
+
+      if (category === 'auto') {
+        category = aiScore >= 50 ? 'prioritas' : 'rutin';
+      }
+
+      const newTask = {
+        id: '_' + Math.random().toString(36).substr(2, 9),
+        title, date, startTime, endTime, category, aiScore, completed: false, aiReason
+      };
+
+      tasks.push(newTask);
+      saveAndSync();
+      document.getElementById('activityForm').reset();
+      document.getElementById('actDate').value = selectedDate;
+      document.getElementById('actCategory').value = 'auto';
+    }
+
+    function toggleTask(id) {
+      const task = tasks.find(t => t.id === id);
+      if (task) {
+        task.completed = !task.completed;
+        saveAndSync();
+      }
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveAndSync();
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.getElementById('filterAll').className = filter === 'all' ? 'px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition' : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('filterPending').className = filter === 'pending' ? 'px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-sm transition' : 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const titleEl = document.getElementById('selectedDateTitle');
+      const subEl = document.getElementById('selectedDateSubtitle');
+      titleEl.innerText = `Jadwal: ${selectedDate}`;
+      
+      let filtered = tasks.filter(t => t.date === selectedDate);
+      if (currentFilter === 'pending') {
+        filtered = filtered.filter(t => !t.completed);
+      }
+
+      subEl.innerText = `${filtered.length} aktivitas ditemukan`;
+      const container = document.getElementById('taskList');
+      container.innerHTML = '';
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Belum ada aktivitas di tanggal ini.</div>`;
+        return;
+      }
+
+      filtered.forEach(t => {
+        container.innerHTML += `
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3 transition hover:bg-slate-100/60">
+            <div class="flex items-center gap-3">
+              <input type="checkbox" ${t.completed ? 'checked' : ''} onclick="toggleTask('${t.id}')" class="w-4 h-4 text-indigo-600 rounded focus:ring-indigo-500 cursor-pointer">
+              <div>
+                <h4 class="text-xs font-bold text-slate-900 ${t.completed ? 'line-through text-slate-400' : ''}">${t.title}</h4>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="text-[10px] font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md"><i class="fa-regular fa-clock"></i> ${t.startTime} - ${t.endTime}</span>
+                  <span class="text-[10px] text-slate-400">Skor AI: ${t.aiScore}</span>
+                </div>
+              </div>
+            </div>
+            <button onclick="deleteTask('${t.id}')" class="text-slate-400 hover:text-rose-600 text-xs p-1 transition"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        `;
+      });
+    }
+
+    // --- PHYSICS SCALE LOGIC ---
+    function updateScale() {
+      const leftPan = document.getElementById('leftPan');
+      const rightPan = document.getElementById('rightPan');
+      const beam = document.getElementById('scaleBeam');
+      const badge = document.getElementById('scaleStatusBadge');
+
+      leftPan.innerHTML = '<div class="text-[10px] font-bold text-indigo-600 text-center uppercase tracking-wider border-b pb-0.5">Prioritas</div>';
+      rightPan.innerHTML = '<div class="text-[10px] font-bold text-emerald-600 text-center uppercase tracking-wider border-b pb-0.5">Rutin/Santai</div>';
+
+      let leftWeight = 0;
+      let rightWeight = 0;
+
+      tasks.filter(t => !t.completed).forEach(t => {
+        if (t.category === 'prioritas') {
+          leftWeight += t.aiScore;
+          leftPan.innerHTML += `<div class="bg-indigo-50 border border-indigo-100 p-1.5 rounded-lg text-[10px] font-bold text-indigo-900 truncate">${t.title}</div>`;
+        } else {
+          rightWeight += t.aiScore;
+          rightPan.innerHTML += `<div class="bg-emerald-50 border border-emerald-100 p-1.5 rounded-lg text-[10px] font-bold text-emerald-900 truncate">${t.title}</div>`;
+        }
+      });
+
+      const diff = leftWeight - rightWeight;
+      let angle = Math.max(-15, Math.min(15, diff * 0.3));
+      beam.style.transform = `rotate(${angle}deg)`;
+
+      if (Math.abs(diff) < 10) {
+        badge.innerText = "Seimbang";
+        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700";
+      } else if (diff > 0) {
+        badge.innerText = "Berat ke Prioritas";
+        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-rose-50 text-rose-700";
+      } else {
+        badge.innerText = "Berat ke Rutin";
+        badge.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700";
+      }
+    }
+
+    // --- GOOGLE SHEETS 2-WAY SYNC ---
+    function openConfigModal() { document.getElementById('configModal').classList.remove('hidden'); }
+    function closeConfigModal() { document.getElementById('configModal').classList.add('hidden'); }
+
+    function saveScriptUrl() {
+      currentScriptUrl = document.getElementById('scriptUrlInput').value.trim();
+      localStorage.setItem('timbangin_script_url', currentScriptUrl);
+      closeConfigModal();
+      if (currentScriptUrl) {
+        document.getElementById('syncStatusText').innerText = 'Terhubung Sheets';
+        syncNow();
+      }
+    }
+
+    async function testConnection() {
+      const url = document.getElementById('scriptUrlInput').value.trim();
+      if (!url) { alert('Masukkan URL terlebih dahulu!'); return; }
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.status === 'success') {
+          alert('Koneksi berhasil! Spreadsheet terhubung.');
+        } else {
+          alert('Respon tidak valid: ' + (data.message || 'Cek kembali Code.gs'));
+        }
+      } catch (err) {
+        alert('Gagal terhubung. Pastikan Web App URL sudah benar dan di-deploy sebagai "Anyone".');
+      }
+    }
+
+    async function syncNow() {
+      if (!currentScriptUrl) return;
+      const btn = document.getElementById('syncBtn');
+      btn.innerHTML = '<i class="fa-solid fa-rotate fa-spin"></i> Sync...';
+
+      try {
+        // Fetch data from Google Sheets
+        const res = await fetch(currentScriptUrl);
+        const json = await res.json();
+        if (json.status === 'success' && json.data && json.data.length > 0) {
+          tasks = json.data.map(row => ({
+            id: String(row['ID'] || Math.random()),
+            date: String(row['Tanggal'] || new Date().toISOString().split('T')[0]),
+            startTime: String(row['Jam Mulai'] || '08:00'),
+            endTime: String(row['Jam Selesai'] || '10:00'),
+            title: String(row['Aktivitas'] || 'Tanpa Nama'),
+            category: String(row['Kategori'] || 'prioritas'),
+            aiScore: Number(row['Skor AI'] || 50),
+            completed: String(row['Status']) === 'Selesai',
+            aiReason: String(row['Alasan AI'] || '')
+          }));
+          localStorage.setItem('timbangin_tasks', JSON.stringify(tasks));
+          renderAll();
+        }
+
+        // Push local data to Google Sheets
+        await fetch(currentScriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'sync_all',
+            items: tasks
+          })
+        });
+
+      } catch (err) {
+        console.error('Sync error:', err);
+      } finally {
+        btn.innerHTML = '<i class="fa-solid fa-rotate"></i> Sync Sekarang';
+      }
+    }
+
+    function saveAndSync() {
+      localStorage.setItem('timbangin_tasks', JSON.stringify(tasks));
+      renderAll();
+      if (currentScriptUrl) {
+        syncNow();
+      }
+    }
+  </script>
+</body>
+</html>
